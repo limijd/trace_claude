@@ -48,7 +48,7 @@ async def run(
     master.addons.add(ClaudeInterceptor(collector))
 
     # === aiohttp web server ===
-    app = create_app(collector)
+    app = create_app(collector, sessions_dir, log_path.name)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", web_port)
@@ -69,8 +69,17 @@ async def run(
 
     # Wait for Ctrl+C
     stop = asyncio.Event()
+    force_exit = False
 
     def on_signal():
+        nonlocal force_exit
+        if stop.is_set():
+            # 第二次 Ctrl+C：强制退出
+            print("\n\033[1;31m✓\033[0m Force quit.")
+            collector.close()
+            import os
+            os._exit(1)
+        force_exit = False
         stop.set()
         master.shutdown()
 
@@ -78,15 +87,27 @@ async def run(
         loop.add_signal_handler(sig, on_signal)
 
     await stop.wait()
+    print("\n  Shutting down...")
 
-    # Cleanup
-    await runner.cleanup()
+    # 带超时的清理，防止 mitmproxy 关闭卡住
+    async def _cleanup():
+        await runner.cleanup()
+        try:
+            await proxy_task
+        except asyncio.CancelledError:
+            pass
+
     try:
-        await proxy_task
-    except asyncio.CancelledError:
-        pass
+        await asyncio.wait_for(_cleanup(), timeout=3.0)
+    except asyncio.TimeoutError:
+        proxy_task.cancel()
+        try:
+            await proxy_task
+        except asyncio.CancelledError:
+            pass
+
     collector.close()
-    print("\n\033[1;31m✓\033[0m Stopped.")
+    print("\033[1;31m✓\033[0m Stopped.")
 
 
 def main() -> None:

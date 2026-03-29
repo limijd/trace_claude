@@ -25,6 +25,11 @@ class ClaudeInterceptor:
     def request(self, flow: http.HTTPFlow) -> None:
         """Capture requests sent to the Anthropic API."""
         req = flow.request
+
+        # 移除 Accept-Encoding，防止响应被 gzip 压缩，
+        # 否则 SSE stream callback 收到的是压缩数据，无法解析
+        if "accept-encoding" in req.headers:
+            del req.headers["accept-encoding"]
         body_raw = req.get_content(strict=False)
 
         # Try to parse the JSON body

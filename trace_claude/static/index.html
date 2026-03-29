@@ -183,6 +183,170 @@
   .status-dot.connected { background: var(--green); }
   .status-dot.disconnected { background: var(--red); }
 
+  /* 侧滑面板 */
+  #text-panel-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 999;
+  }
+  #text-panel-overlay.open { display: block; }
+  #text-panel-backdrop {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4);
+  }
+  #text-panel {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 45%;
+    min-width: 320px;
+    max-width: 80%;
+    background: var(--card-bg);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+  }
+  #text-panel-overlay.open #text-panel {
+    transform: translateX(0);
+  }
+  #text-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #text-panel-path {
+    font-size: 12px;
+    color: var(--cyan);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #text-panel-close {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+  #text-panel-close:hover { color: var(--text); }
+  #text-panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  /* 面板中的 Markdown 渲染样式 */
+  #text-panel-body .rendered-text {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    word-wrap: break-word;
+  }
+  #text-panel-body .rendered-text h1,
+  #text-panel-body .rendered-text h2,
+  #text-panel-body .rendered-text h3 {
+    margin-top: 1em;
+    margin-bottom: 0.5em;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3em;
+  }
+  #text-panel-body .rendered-text h1 { font-size: 1.6em; }
+  #text-panel-body .rendered-text h2 { font-size: 1.3em; }
+  #text-panel-body .rendered-text h3 { font-size: 1.1em; }
+  #text-panel-body .rendered-text p { margin: 0.6em 0; }
+  #text-panel-body .rendered-text ul,
+  #text-panel-body .rendered-text ol {
+    margin: 0.5em 0;
+    padding-left: 1.5em;
+  }
+  #text-panel-body .rendered-text li { margin: 0.25em 0; }
+  #text-panel-body .rendered-text code {
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.9em;
+  }
+  #text-panel-body .rendered-text pre {
+    background: var(--bg);
+    padding: 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 0.6em 0;
+  }
+  #text-panel-body .rendered-text pre code {
+    background: none;
+    padding: 0;
+  }
+  #text-panel-body .rendered-text blockquote {
+    border-left: 3px solid var(--blue);
+    margin: 0.6em 0;
+    padding: 0.3em 1em;
+    color: var(--text-dim);
+  }
+  #text-panel-body .rendered-text a {
+    color: var(--blue);
+    text-decoration: none;
+  }
+  #text-panel-body .rendered-text a:hover { text-decoration: underline; }
+  #text-panel-body .rendered-text table {
+    border-collapse: collapse;
+    margin: 0.6em 0;
+    width: 100%;
+  }
+  #text-panel-body .rendered-text th,
+  #text-panel-body .rendered-text td {
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    text-align: left;
+  }
+  #text-panel-body .rendered-text th {
+    background: var(--bg);
+    font-weight: 600;
+  }
+  /* 纯文本模式 */
+  #text-panel-body .plain-text {
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  /* 可点击的 JSON 字符串值 */
+  .json-string.clickable {
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.15s;
+  }
+  .json-string.clickable:hover {
+    background: rgba(63, 185, 80, 0.15);
+    text-decoration: underline;
+  }
+  /* 拖拽调整宽度的手柄 */
+  #text-panel-resize {
+    position: absolute;
+    top: 0; left: -4px; bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+    z-index: 1;
+  }
+  #text-panel-resize:hover,
+  #text-panel-resize.dragging {
+    background: var(--blue);
+    opacity: 0.3;
+  }
+
   /* Empty state */
   #empty-state {
     text-align: center;
@@ -202,6 +366,22 @@
     margin-top: 12px;
     border: 1px solid var(--border);
   }
+
+  /* Session selector */
+  #sessionSelect {
+    background: var(--border);
+    color: var(--text);
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    max-width: 280px;
+    outline: none;
+  }
+  #sessionSelect:hover { background: #484f58; }
+  #sessionSelect:focus { box-shadow: 0 0 0 1px var(--blue); }
 </style>
 </head>
 <body>
@@ -210,6 +390,7 @@
   <h1>trace_claude</h1>
   <span class="status-dot disconnected" id="statusDot"></span>
   <span class="stats" id="stats">0 events</span>
+  <select id="sessionSelect"><option value="">Loading...</option></select>
   <div class="filter-group">
     <button class="filter-btn active" data-filter="all">ALL</button>
     <button class="filter-btn active" data-filter="request">REQ</button>
@@ -225,6 +406,19 @@
   <button id="btnCollapseAll">Collapse All</button>
 </div>
 
+<!-- 侧滑文本面板 -->
+<div id="text-panel-overlay">
+  <div id="text-panel-backdrop"></div>
+  <div id="text-panel">
+    <div id="text-panel-resize"></div>
+    <div id="text-panel-header">
+      <span id="text-panel-path"></span>
+      <button id="text-panel-close">&times;</button>
+    </div>
+    <div id="text-panel-body"></div>
+  </div>
+</div>
+
 <div id="timeline">
   <div id="empty-state">
     <h2>Waiting for events...</h2>
@@ -236,16 +430,18 @@
 <script>
 (function() {
   const timeline = document.getElementById('timeline');
-  const emptyState = document.getElementById('empty-state');
   const statsEl = document.getElementById('stats');
   const statusDot = document.getElementById('statusDot');
   const btnAutoScroll = document.getElementById('btnAutoScroll');
   const btnClear = document.getElementById('btnClear');
   const btnExpandAll = document.getElementById('btnExpandAll');
   const btnCollapseAll = document.getElementById('btnCollapseAll');
+  const sessionSelect = document.getElementById('sessionSelect');
 
   let autoScroll = true;
   let eventCount = 0;
+  let eventSource = null;
+  let currentSessionFile = null; // null = 当前 live session
   // Filter state
   const filters = { all: true, request: true, response_headers: true, sse: true, response: true, stream_end: true };
 
@@ -283,6 +479,7 @@
     timeline.innerHTML = '';
     eventCount = 0;
     updateStats();
+    showEmptyState(currentSessionFile ? 'No events' : null);
   });
 
   btnExpandAll.addEventListener('click', () => {
@@ -297,18 +494,158 @@
     statsEl.textContent = `${eventCount} events`;
   }
 
-  // === JSON syntax highlighting ===
-  function highlightJSON(obj, indent) {
-    if (indent === undefined) indent = 0;
-    return JSON.stringify(obj, null, 2)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
-      .replace(/: "([^"]*)"/g, ': <span class="json-string">"$1"</span>')
-      .replace(/: (\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
-      .replace(/: (true|false)/g, ': <span class="json-bool">$1</span>')
-      .replace(/: null/g, ': <span class="json-null">null</span>');
+  // === 侧滑面板逻辑 ===
+  const panelOverlay = document.getElementById('text-panel-overlay');
+  const panelBackdrop = document.getElementById('text-panel-backdrop');
+  const panel = document.getElementById('text-panel');
+  const panelPath = document.getElementById('text-panel-path');
+  const panelBody = document.getElementById('text-panel-body');
+  const panelClose = document.getElementById('text-panel-close');
+  const panelResize = document.getElementById('text-panel-resize');
+
+  function openTextPanel(text, keyPath) {
+    panelPath.textContent = keyPath;
+    // 检测是否像 Markdown（包含标题、列表、代码块等）
+    const looksLikeMarkdown = /^#{1,6}\s|^\s*[-*]\s|```|^\s*\d+\.\s|\*\*[^*]+\*\*|__[^_]+__|\[[^\]]+\]\(/m.test(text);
+    if (looksLikeMarkdown) {
+      panelBody.innerHTML = '<div class="rendered-text">' + renderMarkdown(text) + '</div>';
+    } else {
+      const div = document.createElement('div');
+      div.className = 'plain-text';
+      div.textContent = text;
+      panelBody.innerHTML = '';
+      panelBody.appendChild(div);
+    }
+    panelOverlay.classList.add('open');
+  }
+
+  function closeTextPanel() {
+    panelOverlay.classList.remove('open');
+  }
+
+  panelBackdrop.addEventListener('click', closeTextPanel);
+  panelClose.addEventListener('click', closeTextPanel);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTextPanel();
+  });
+
+  // 拖拽调整面板宽度
+  let resizing = false;
+  panelResize.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    resizing = true;
+    panelResize.classList.add('dragging');
+    document.addEventListener('mousemove', onResizeMove);
+    document.addEventListener('mouseup', onResizeEnd);
+  });
+  function onResizeMove(e) {
+    if (!resizing) return;
+    const w = window.innerWidth - e.clientX;
+    const pct = Math.min(Math.max(w / window.innerWidth * 100, 20), 80);
+    panel.style.width = pct + '%';
+  }
+  function onResizeEnd() {
+    resizing = false;
+    panelResize.classList.remove('dragging');
+    document.removeEventListener('mousemove', onResizeMove);
+    document.removeEventListener('mouseup', onResizeEnd);
+  }
+
+  // === 轻量 Markdown 渲染器 ===
+  function renderMarkdown(src) {
+    // 转义 HTML
+    let html = src.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // 代码块 ```
+    html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+      return '<pre><code>' + code.replace(/\n$/, '') + '</code></pre>';
+    });
+    // 行内代码
+    html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    // 标题
+    html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>');
+    html = html.replace(/^#####\s+(.+)$/gm, '<h5>$1</h5>');
+    html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
+    html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+    html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
+    // 粗体和斜体
+    html = html.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    // 引用块
+    html = html.replace(/^&gt;\s+(.+)$/gm, '<blockquote><p>$1</p></blockquote>');
+    // 链接
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+    // 无序列表（连续行）
+    html = html.replace(/^(\s*[-*]\s+.+\n?)+/gm, (block) => {
+      const items = block.trim().split('\n').map(line =>
+        '<li>' + line.replace(/^\s*[-*]\s+/, '') + '</li>'
+      ).join('');
+      return '<ul>' + items + '</ul>';
+    });
+    // 有序列表
+    html = html.replace(/^(\s*\d+\.\s+.+\n?)+/gm, (block) => {
+      const items = block.trim().split('\n').map(line =>
+        '<li>' + line.replace(/^\s*\d+\.\s+/, '') + '</li>'
+      ).join('');
+      return '<ol>' + items + '</ol>';
+    });
+    // 分隔线
+    html = html.replace(/^---+$/gm, '<hr>');
+    // 段落：把剩余的连续非空行包装成 <p>
+    html = html.replace(/^(?!<[a-z]).+$/gm, (line) => {
+      if (line.trim() === '') return '';
+      return '<p>' + line + '</p>';
+    });
+    // 清理多余空行
+    html = html.replace(/\n{2,}/g, '\n');
+    return html;
+  }
+
+  // === JSON syntax highlighting（支持点击字符串） ===
+  // 用递归方式渲染 JSON，给字符串值添加可点击属性
+  let clickIdCounter = 0;
+  const clickDataStore = {};
+
+  function highlightJSON(obj) {
+    return renderJSONValue(obj, '');
+  }
+
+  function renderJSONValue(val, path) {
+    if (val === null) return '<span class="json-null">null</span>';
+    if (typeof val === 'boolean') return '<span class="json-bool">' + val + '</span>';
+    if (typeof val === 'number') return '<span class="json-number">' + val + '</span>';
+    if (typeof val === 'string') {
+      const escaped = val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const displayStr = JSON.stringify(val).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      // 超过 40 字符的字符串才可点击
+      if (val.length > 40) {
+        const cid = 'clk-' + (clickIdCounter++);
+        clickDataStore[cid] = { text: val, path: path };
+        return '<span class="json-string clickable" data-click-id="' + cid + '">' + displayStr + '</span>';
+      }
+      return '<span class="json-string">' + displayStr + '</span>';
+    }
+    if (Array.isArray(val)) {
+      if (val.length === 0) return '[]';
+      const items = val.map((item, i) => renderJSONValue(item, path + '[' + i + ']'));
+      return '[\n' + items.map(item => indent(item)).join(',\n') + '\n]';
+    }
+    if (typeof val === 'object') {
+      const keys = Object.keys(val);
+      if (keys.length === 0) return '{}';
+      const entries = keys.map(key => {
+        const keyPath = path ? path + '.' + key : key;
+        const escapedKey = key.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return '<span class="json-key">"' + escapedKey + '"</span>: ' + renderJSONValue(val[key], keyPath);
+      });
+      return '{\n' + entries.map(e => indent(e)).join(',\n') + '\n}';
+    }
+    return String(val);
+  }
+
+  function indent(str) {
+    return str.split('\n').map(line => '  ' + line).join('\n');
   }
 
   // === Generate event summary ===
@@ -365,7 +702,7 @@
 
   // === Render an event card ===
   function renderEvent(ev) {
-    emptyState?.remove();
+    document.getElementById('empty-state')?.remove();
 
     const card = document.createElement('div');
     card.className = `event-card type-${ev.type}`;
@@ -420,38 +757,74 @@
 
     const pre = document.createElement('pre');
     pre.innerHTML = highlightJSON(displayObj);
+    // 委托点击事件：点击可点击的字符串值 → 打开侧滑面板
+    pre.addEventListener('click', (e) => {
+      const target = e.target.closest('.json-string.clickable');
+      if (!target) return;
+      const cid = target.dataset.clickId;
+      const data = clickDataStore[cid];
+      if (data) {
+        e.stopPropagation(); // 阻止卡片展开/折叠
+        openTextPanel(data.text, data.path);
+      }
+    });
     body.appendChild(pre);
     card.appendChild(body);
 
-    timeline.appendChild(card);
+    timeline.prepend(card);
     eventCount++;
     updateStats();
 
     if (autoScroll) {
-      window.scrollTo({ top: document.body.scrollHeight });
+      window.scrollTo({ top: 0 });
     }
   }
 
-  // === Load history + connect SSE ===
-  async function init() {
-    // Load history first
-    try {
-      const res = await fetch('/history');
-      const events = await res.json();
-      events.forEach(renderEvent);
-    } catch (e) {
-      console.error('Failed to load history:', e);
-    }
+  // === Session management ===
+  function parseSessionName(filename) {
+    // session_20260329_143215.jsonl → 2026-03-29 14:32:15
+    const m = filename.match(/session_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/);
+    if (m) return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}`;
+    return filename.replace('.jsonl', '');
+  }
 
-    // SSE real-time stream
-    const source = new EventSource('/events');
-    source.onopen = () => {
-      statusDot.className = 'status-dot connected';
-    };
-    source.onerror = () => {
-      statusDot.className = 'status-dot disconnected';
-    };
-    source.onmessage = (e) => {
+  async function loadSessions() {
+    try {
+      const res = await fetch('/sessions');
+      const sessions = await res.json();
+      sessionSelect.innerHTML = '';
+      sessions.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.is_current ? '' : s.filename;
+        const display = parseSessionName(s.filename);
+        opt.textContent = s.is_current ? `\u25CF LIVE \u2014 ${display}` : display;
+        sessionSelect.appendChild(opt);
+      });
+    } catch (e) {
+      console.error('Failed to load sessions:', e);
+    }
+  }
+
+  sessionSelect.addEventListener('change', () => {
+    loadSession(sessionSelect.value || null);
+  });
+
+  function showEmptyState(msg) {
+    // 避免重复添加
+    if (document.getElementById('empty-state')) return;
+    const div = document.createElement('div');
+    div.id = 'empty-state';
+    div.innerHTML = msg
+      ? '<h2>' + msg + '</h2>'
+      : '<h2>Waiting for events...</h2><p>Start Claude Code through the proxy:</p><code>trace_claude_run claude -p "hello"</code>';
+    timeline.appendChild(div);
+  }
+
+  function connectSSE() {
+    eventSource = new EventSource('/events');
+    eventSource.onopen = () => { statusDot.className = 'status-dot connected'; };
+    eventSource.onerror = () => { statusDot.className = 'status-dot disconnected'; };
+    eventSource.onmessage = (e) => {
       try {
         const ev = JSON.parse(e.data);
         renderEvent(ev);
@@ -459,6 +832,45 @@
         console.error('Failed to parse SSE event:', err);
       }
     };
+  }
+
+  async function loadSession(sessionFile) {
+    // 清空
+    timeline.innerHTML = '';
+    eventCount = 0;
+    updateStats();
+
+    // 断开当前 SSE
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
+      statusDot.className = 'status-dot disconnected';
+    }
+
+    currentSessionFile = sessionFile;
+
+    // 加载 history
+    const url = sessionFile ? '/history?session=' + encodeURIComponent(sessionFile) : '/history';
+    try {
+      const res = await fetch(url);
+      const events = await res.json();
+      if (events.length === 0) {
+        showEmptyState(sessionFile ? 'This session has no events' : null);
+      }
+      events.forEach(renderEvent);
+    } catch (e) {
+      console.error('Failed to load session:', e);
+    }
+
+    // 只有 live session 才连接 SSE
+    if (!sessionFile) {
+      connectSSE();
+    }
+  }
+
+  async function init() {
+    await loadSessions();
+    await loadSession(null);
   }
 
   init();
