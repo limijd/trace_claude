@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>trace_claude — Claude Code API Event Stream</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card-bg: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --orange: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --cyan: #39d2c0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* Toolbar */
+  #toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  #toolbar h1 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--blue);
+  }
+  #toolbar .stats {
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  #toolbar button {
+    background: var(--border);
+    color: var(--text);
+    border: none;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  #toolbar button:hover { background: #484f58; }
+  #toolbar button.active { background: var(--blue); color: #000; }
+  .spacer { flex: 1; }
+
+  /* Filter button group */
+  .filter-group {
+    display: flex;
+    gap: 4px;
+  }
+  .filter-btn {
+    font-size: 11px !important;
+    padding: 2px 8px !important;
+    border-radius: 3px !important;
+    opacity: 0.5;
+  }
+  .filter-btn.active { opacity: 1; }
+
+  /* Timeline container */
+  #timeline {
+    padding: 16px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* Event cards */
+  .event-card {
+    margin-bottom: 4px;
+    border-left: 3px solid var(--border);
+    border-radius: 0 6px 6px 0;
+    background: var(--card-bg);
+    overflow: hidden;
+  }
+  .event-card.type-request { border-left-color: var(--blue); }
+  .event-card.type-response_headers { border-left-color: var(--cyan); }
+  .event-card.type-sse { border-left-color: var(--green); }
+  .event-card.type-response { border-left-color: var(--orange); }
+  .event-card.type-stream_end { border-left-color: var(--red); }
+
+  /* Card header */
+  .event-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .event-header:hover { background: rgba(255,255,255,0.03); }
+
+  .event-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .type-request .event-badge { background: var(--blue); color: #000; }
+  .type-response_headers .event-badge { background: var(--cyan); color: #000; }
+  .type-sse .event-badge { background: var(--green); color: #000; }
+  .type-response .event-badge { background: var(--orange); color: #000; }
+  .type-stream_end .event-badge { background: var(--red); color: #000; }
+
+  .sse-event-type {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.08);
+    color: var(--purple);
+  }
+
+  .event-ts {
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .event-summary {
+    color: var(--text-dim);
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 600px;
+  }
+
+  /* Collapsible content */
+  .event-body {
+    display: none;
+    padding: 0 12px 10px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .event-card.expanded .event-body {
+    display: block;
+  }
+  .event-body pre {
+    background: var(--bg);
+    padding: 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 600px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* JSON syntax highlighting */
+  .json-key { color: var(--blue); }
+  .json-string { color: var(--green); }
+  .json-number { color: var(--orange); }
+  .json-bool { color: var(--purple); }
+  .json-null { color: var(--red); }
+
+  /* Connection status */
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-dot.connected { background: var(--green); }
+  .status-dot.disconnected { background: var(--red); }
+
+  /* Empty state */
+  #empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-dim);
+  }
+  #empty-state h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  #empty-state code {
+    display: inline-block;
+    background: var(--card-bg);
+    padding: 8px 16px;
+    border-radius: 6px;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <h1>trace_claude</h1>
+  <span class="status-dot disconnected" id="statusDot"></span>
+  <span class="stats" id="stats">0 events</span>
+  <div class="filter-group">
+    <button class="filter-btn active" data-filter="all">ALL</button>
+    <button class="filter-btn active" data-filter="request">REQ</button>
+    <button class="filter-btn active" data-filter="response_headers">HDR</button>
+    <button class="filter-btn active" data-filter="sse">SSE</button>
+    <button class="filter-btn active" data-filter="response">RES</button>
+    <button class="filter-btn active" data-filter="stream_end">END</button>
+  </div>
+  <span class="spacer"></span>
+  <button id="btnAutoScroll" class="active">Auto-scroll</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnExpandAll">Expand All</button>
+  <button id="btnCollapseAll">Collapse All</button>
+</div>
+
+<div id="timeline">
+  <div id="empty-state">
+    <h2>Waiting for events...</h2>
+    <p>Start Claude Code through the proxy:</p>
+    <code>trace_claude_run claude -p "hello"</code>
+  </div>
+</div>
+
+<script>
+(function() {
+  const timeline = document.getElementById('timeline');
+  const emptyState = document.getElementById('empty-state');
+  const statsEl = document.getElementById('stats');
+  const statusDot = document.getElementById('statusDot');
+  const btnAutoScroll = document.getElementById('btnAutoScroll');
+  const btnClear = document.getElementById('btnClear');
+  const btnExpandAll = document.getElementById('btnExpandAll');
+  const btnCollapseAll = document.getElementById('btnCollapseAll');
+
+  let autoScroll = true;
+  let eventCount = 0;
+  // Filter state
+  const filters = { all: true, request: true, response_headers: true, sse: true, response: true, stream_end: true };
+
+  // === Filter buttons ===
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.filter;
+      if (f === 'all') {
+        const newState = !filters.all;
+        Object.keys(filters).forEach(k => filters[k] = newState);
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', newState));
+      } else {
+        filters[f] = !filters[f];
+        btn.classList.toggle('active', filters[f]);
+        // Update ALL button state
+        const allActive = Object.entries(filters).filter(([k]) => k !== 'all').every(([,v]) => v);
+        filters.all = allActive;
+        document.querySelector('[data-filter="all"]').classList.toggle('active', allActive);
+      }
+      // Re-filter existing cards
+      document.querySelectorAll('.event-card').forEach(card => {
+        const type = card.dataset.eventType;
+        card.style.display = filters[type] ? '' : 'none';
+      });
+    });
+  });
+
+  // === Toolbar buttons ===
+  btnAutoScroll.addEventListener('click', () => {
+    autoScroll = !autoScroll;
+    btnAutoScroll.classList.toggle('active', autoScroll);
+  });
+
+  btnClear.addEventListener('click', () => {
+    timeline.innerHTML = '';
+    eventCount = 0;
+    updateStats();
+  });
+
+  btnExpandAll.addEventListener('click', () => {
+    document.querySelectorAll('.event-card').forEach(c => c.classList.add('expanded'));
+  });
+
+  btnCollapseAll.addEventListener('click', () => {
+    document.querySelectorAll('.event-card').forEach(c => c.classList.remove('expanded'));
+  });
+
+  function updateStats() {
+    statsEl.textContent = `${eventCount} events`;
+  }
+
+  // === JSON syntax highlighting ===
+  function highlightJSON(obj, indent) {
+    if (indent === undefined) indent = 0;
+    return JSON.stringify(obj, null, 2)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
+      .replace(/: "([^"]*)"/g, ': <span class="json-string">"$1"</span>')
+      .replace(/: (\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
+      .replace(/: (true|false)/g, ': <span class="json-bool">$1</span>')
+      .replace(/: null/g, ': <span class="json-null">null</span>');
+  }
+
+  // === Generate event summary ===
+  function getSummary(ev) {
+    switch (ev.type) {
+      case 'request': {
+        const model = ev.body?.model || '';
+        const msgCount = ev.body?.messages?.length || 0;
+        const toolCount = ev.body?.tools?.length || 0;
+        const stream = ev.body?.stream ? ' stream' : '';
+        return `${ev.method} ${ev.path} — model=${model} msgs=${msgCount} tools=${toolCount}${stream}`;
+      }
+      case 'response_headers':
+        return `${ev.status_code} ${ev.streaming ? 'streaming' : 'buffered'}`;
+      case 'sse': {
+        const d = ev.data;
+        if (!d || typeof d !== 'object') return '';
+        if (ev.event === 'message_start') {
+          const m = d.message || {};
+          return `model=${m.model || '?'} input_tokens=${m.usage?.input_tokens || '?'}`;
+        }
+        if (ev.event === 'content_block_start') {
+          const cb = d.content_block || {};
+          if (cb.type === 'tool_use') return `tool: ${cb.name || '?'}`;
+          return `type=${cb.type || '?'}`;
+        }
+        if (ev.event === 'content_block_delta') {
+          const delta = d.delta || {};
+          if (delta.type === 'text_delta') {
+            const text = delta.text || '';
+            return text.length > 80 ? text.slice(0, 80) + '...' : text;
+          }
+          if (delta.type === 'input_json_delta') {
+            const pj = delta.partial_json || '';
+            return pj.length > 80 ? pj.slice(0, 80) + '...' : pj;
+          }
+          return delta.type || '';
+        }
+        if (ev.event === 'message_delta') {
+          const delta = d.delta || {};
+          return `stop=${delta.stop_reason || '?'} output_tokens=${d.usage?.output_tokens || '?'}`;
+        }
+        return '';
+      }
+      case 'response': {
+        return `${ev.status_code}`;
+      }
+      case 'stream_end':
+        return 'streaming complete';
+      default:
+        return '';
+    }
+  }
+
+  // === Render an event card ===
+  function renderEvent(ev) {
+    emptyState?.remove();
+
+    const card = document.createElement('div');
+    card.className = `event-card type-${ev.type}`;
+    card.dataset.eventType = ev.type;
+
+    // Apply filter
+    if (!filters[ev.type]) card.style.display = 'none';
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'event-header';
+    header.addEventListener('click', () => card.classList.toggle('expanded'));
+
+    const badge = document.createElement('span');
+    badge.className = 'event-badge';
+    badge.textContent = ev.type === 'response_headers' ? 'HDR' :
+                        ev.type === 'stream_end' ? 'END' :
+                        ev.type.toUpperCase();
+    header.appendChild(badge);
+
+    // SSE event type label
+    if (ev.type === 'sse' && ev.event) {
+      const sseType = document.createElement('span');
+      sseType.className = 'sse-event-type';
+      sseType.textContent = ev.event;
+      header.appendChild(sseType);
+    }
+
+    const summary = document.createElement('span');
+    summary.className = 'event-summary';
+    summary.textContent = getSummary(ev);
+    header.appendChild(summary);
+
+    const ts = document.createElement('span');
+    ts.className = 'event-ts';
+    ts.textContent = ev.ts ? new Date(ev.ts).toLocaleTimeString('en', {hour12:false, fractionalSecondDigits:3}) : '';
+    header.appendChild(ts);
+
+    card.appendChild(header);
+
+    // Collapsible body
+    const body = document.createElement('div');
+    body.className = 'event-body';
+
+    // Select content to display
+    let displayObj = ev;
+    if (ev.type === 'request') {
+      displayObj = { headers: ev.headers, body: ev.body };
+    } else if (ev.type === 'sse') {
+      displayObj = { event: ev.event, data: ev.data };
+    }
+
+    const pre = document.createElement('pre');
+    pre.innerHTML = highlightJSON(displayObj);
+    body.appendChild(pre);
+    card.appendChild(body);
+
+    timeline.appendChild(card);
+    eventCount++;
+    updateStats();
+
+    if (autoScroll) {
+      window.scrollTo({ top: document.body.scrollHeight });
+    }
+  }
+
+  // === Load history + connect SSE ===
+  async function init() {
+    // Load history first
+    try {
+      const res = await fetch('/history');
+      const events = await res.json();
+      events.forEach(renderEvent);
+    } catch (e) {
+      console.error('Failed to load history:', e);
+    }
+
+    // SSE real-time stream
+    const source = new EventSource('/events');
+    source.onopen = () => {
+      statusDot.className = 'status-dot connected';
+    };
+    source.onerror = () => {
+      statusDot.className = 'status-dot disconnected';
+    };
+    source.onmessage = (e) => {
+      try {
+        const ev = JSON.parse(e.data);
+        renderEvent(ev);
+      } catch (err) {
+        console.error('Failed to parse SSE event:', err);
+      }
+    };
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
