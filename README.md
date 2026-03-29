@@ -4,6 +4,8 @@ Intercept and visualize all communication between Claude Code CLI and the Anthro
 
 [中文文档](README.zh.md)
 
+![Web UI screenshot](docs/screenshot.png)
+
 ## Install Dependencies
 
 ```bash
